@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Senyum Sehat, Gigi Kuat!</title>
+    <!-- Memuat Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Menggunakan Font Inter */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4; /* Light Green Background */
+        }
+        /* Styling untuk tombol utama yang menarik */
+        .btn-primary {
+            @apply px-6 py-3 rounded-xl font-bold transition duration-300 ease-in-out shadow-lg transform hover:scale-105;
+            background-color: #34d399; /* Emerald 400 */
+            color: white;
+        }
+        .btn-secondary {
+            @apply px-6 py-3 rounded-xl font-bold transition duration-300 ease-in-out shadow-md transform hover:bg-yellow-400;
+            background-color: #fde047; /* Yellow 300 */
+            color: #166534; /* Dark Green */
+        }
+        /* Kartu informasi */
+        .info-card {
+            @apply bg-white p-6 md:p-8 rounded-2xl shadow-xl border-t-4 border-emerald-500 transition duration-300 transform hover:shadow-2xl;
+        }
+        /* Animasi loading sederhana */
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top: 4px solid #10b981; /* Emerald 500 */
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div id="app" class="max-w-4xl mx-auto p-4 md:p-8">
+        <!-- HEADER NAVIGASI -->
+        <header class="text-center mb-10 p-4 bg-emerald-600 rounded-xl shadow-2xl">
+            <h1 class="text-3xl font-extrabold text-white">🦷 Senyum Sehat, Gigi Kuat! 🌟</h1>
+        </header>
+
+        <!-- KONTEN UTAMA -->
+        <div id="content">
+            <!-- Isi konten akan dimasukkan di sini oleh JavaScript -->
+        </div>
+
+        <!-- AREA PESAN (ALERT KUSTOM) -->
+        <div id="message-area" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+            <div id="message-box" class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full text-center">
+                <p id="message-text" class="text-lg font-semibold mb-4 text-gray-800"></p>
+                <button onclick="hideMessage()" class="btn-primary">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA MODUL & KUIS ---
+        let currentPage = 'home';
+        const APP_TITLE = "Senyum Sehat, Gigi Kuat!";
+
+        // Data Kuis (Sesi 1 & 4)
+        const quizData = [
+            {
+                question: "Apa nama penyakit gigi yang membuat gigi berlubang dan sakit?",
+                options: ["Gingivitis", "Karies", "Fluorosis", "Sariawan"],
+                answer: "Karies",
+                explanation: "Karies adalah nama lain dari gigi berlubang, disebabkan oleh kuman yang memakan sisa makanan manis.",
+                topic: "Karies"
+            },
+            {
+                question: "Berapa kali minimal kita harus menyikat gigi setiap hari?",
+                options: ["1 kali", "2 kali", "3 kali", "4 kali"],
+                answer: "2 kali",
+                explanation: "Waktu terbaik adalah setelah sarapan dan sebelum tidur malam.",
+                topic: "Kebersihan Mulut"
+            },
+            {
+                question: "Makanan atau minuman apa yang paling disukai kuman penyebab karies?",
+                options: ["Sayur Bayam", "Air Putih", "Permen dan Soda", "Daging Ayam"],
+                answer: "Permen dan Soda",
+                explanation: "Makanan manis dan lengket adalah 'bensin' bagi kuman untuk membuat lubang di gigi.",
+                topic: "Gizi"
+            },
+            {
+                question: "Berapa lama waktu ideal untuk menyikat gigi?",
+                options: ["30 detik", "1 menit", "2 menit", "5 menit"],
+                answer: "2 menit",
+                explanation: "Menyikat gigi minimal 2 menit memastikan semua permukaan gigi bersih dari sisa makanan.",
+                topic: "Kebersihan Mulut"
+            },
+            {
+                question: "Gigi kita sakit? Kita harus segera pergi ke mana?",
+                options: ["Tukang gigi", "Tukang jamu", "Puskesmas/Dokter Gigi", "Warung terdekat"],
+                answer: "Puskesmas/Dokter Gigi",
+                explanation: "Hanya Puskesmas atau Dokter Gigi yang bisa mengobati gigi berlubang dengan benar.",
+                topic: "Karies"
+            }
+        ];
+
+        let currentQuizIndex = 0;
+        let score = 0;
+        let quizAttempts = 0; // 0 = Pra-Test, 1 = Post-Test
+
+        // --- FUNGSI UTAMA APP ---
+
+        function showMessage(text) {
+            document.getElementById('message-text').textContent = text;
+            document.getElementById('message-area').classList.remove('hidden');
+            document.getElementById('message-area').classList.add('flex');
+        }
+
+        function hideMessage() {
+            document.getElementById('message-area').classList.remove('flex');
+            document.getElementById('message-area').classList.add('hidden');
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            render();
+        }
+
+        function render() {
+            const contentDiv = document.getElementById('content');
+            contentDiv.innerHTML = ''; // Bersihkan konten lama
+
+            switch (currentPage) {
+                case 'home':
+                    renderHome(contentDiv);
+                    break;
+                case 'sesi1':
+                    renderSesi1(contentDiv);
+                    break;
+                case 'sesi2':
+                    renderSesi2(contentDiv);
+                    break;
+                case 'quiz_intro':
+                    renderQuizIntro(contentDiv);
+                    break;
+                case 'quiz':
+                    renderQuiz(contentDiv);
+                    break;
+                case 'quiz_result':
+                    renderQuizResult(contentDiv);
+                    break;
+                default:
+                    renderHome(contentDiv);
+            }
+        }
+
+        // --- RENDER HALAMAN ---
+
+        function renderHome(container) {
+            container.innerHTML = `
+                <div class="info-card text-center">
+                    <h2 class="text-3xl font-bold text-emerald-700 mb-4">Selamat Datang, Pahlawan Gigi!</h2>
+                    <p class="text-gray-600 mb-6">Modul ini akan mengajarkanmu cara menjadi pahlawan untuk gigimu sendiri. Kita akan belajar cara menjaga senyum tetap sehat dan kuat!</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                        <button onclick="changePage('quiz_intro'); quizAttempts = 0;" class="btn-secondary">
+                            <span class="text-xl">📝</span> Pra-Test Awal
+                        </button>
+                        <button onclick="changePage('sesi1')" class="btn-primary">
+                            <span class="text-xl">🔍</span> Sesi 1: Mengenal Musuh
+                        </button>
+                        <button onclick="changePage('sesi2')" class="btn-primary">
+                            <span class="text-xl">💪</span> Sesi 2: Sikat Gigi Super
+                        </button>
+                    </div>
+
+                    <p class="text-sm text-gray-500 mt-4">Setelah semua sesi selesai, ambil Post-Test!</p>
+                </div>
+            `;
+        }
+
+        function renderSesi1(container) {
+            container.innerHTML = `
+                <div class="info-card">
+                    <h2 class="text-2xl font-bold text-emerald-700 mb-6">🔍 Sesi 1: Mengenal Musuh Gigi Kita (Karies)</h2>
+                    <p class="text-gray-600 mb-4">Tujuan: Pahlawan Gigi tahu apa itu gigi berlubang, penyebabnya, dan cara menghindarinya.</p>
+                    
+                    <!-- B. Pengenalan Gigi -->
+                    <div class="mb-6 border-b pb-4">
+                        <h3 class="text-xl font-semibold text-emerald-600 mb-2">1. Siapa Aku? (Gigi Susu & Permanen)</h3>
+                        <p class="text-gray-700">Kita punya dua jenis gigi: Gigi Susu (gigi anak) dan Gigi Permanen (gigi dewasa). Walaupun gigi susu akan copot, kita harus merawatnya agar tidak sakit dan merusak gigi permanen di bawahnya!</p>
+                        <p class="text-sm text-gray-500 mt-2">⭐ *Alat Peraga: Gunakan Phantom Gigi untuk demonstrasi*</p>
+                    </div>
+
+                    <!-- C. Musuh Gigi (Karies) -->
+                    <div class="mb-6 border-b pb-4">
+                        <h3 class="text-xl font-semibold text-emerald-600 mb-2">2. Karies, Si Perusak Gigi!</h3>
+                        <p class="text-gray-700 font-medium">Karies itu lubang kecil yang dibuat oleh Kuman Jahat. Kuman ini sangat suka makan **sisa makanan manis** di gigimu! Setelah kenyang, mereka mengeluarkan asam yang melubangi gigimu.</p>
+                        <div class="flex items-center space-x-2 mt-2 p-3 bg-red-50 rounded-lg">
+                            <span class="text-3xl">🚫</span>
+                            <p class="text-red-700 font-semibold">Bahaya: Berlubang = Sakit, Susah Makan, dan Gampang Masuk Kuman Lain!</p>
+                        </div>
+                        <p class="text-sm text-gray-500 mt-2">⭐ *Alat Peraga: Poster Siklus Karies & Kartu Makanan Manis/Sehat*</p>
+                    </div>
+
+                    <!-- D. Penanganan Cepat -->
+                    <div class="mb-6">
+                        <h3 class="text-xl font-semibold text-emerald-600 mb-2">3. Pertolongan Pertama (Puskesmas)</h3>
+                        <p class="text-gray-700">Kalau gigimu sakit, jangan takut! Segera minta Ayah/Ibu membawamu ke **Puskesmas atau Dokter Gigi** untuk ditambal. Tambalan adalah "perban" untuk gigi berlubang.</p>
+                    </div>
+
+                    <div class="flex justify-between mt-6">
+                        <button onclick="changePage('home')" class="btn-secondary">
+                            Kembali ke Menu
+                        </button>
+                        <button onclick="changePage('sesi2')" class="btn-primary">
+                            Lanjut ke Sesi 2 <span class="text-xl ml-1">➡️</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSesi2(container) {
+            container.innerHTML = `
+                <div class="info-card">
+                    <h2 class="text-2xl font-bold text-emerald-700 mb-6">💪 Sesi 2: Teknik Menyikat Gigi Super</h2>
+                    <p class="text-gray-600 mb-4">Tujuan: Pahlawan Gigi tahu cara melawan kuman dengan sikat gigi yang benar!</p>
+
+                    <!-- A. Kategori OHI-S (Disclosing) -->
+                    <div class="mb-6 border-b pb-4">
+                        <h3 class="text-xl font-semibold text-emerald-600 mb-2">1. Melihat Plak (Plak Detection)</h3>
+                        <p class="text-gray-700">Ayo kita lihat! Gunakan cairan merah (disclosing) untuk melihat Plak (kotoran) yang menempel di gigimu. Plak adalah sarang kuman! Jika warnanya banyak, artinya kebersihanmu masih **Sedang/Buruk**.</p>
+                        <p class="text-sm text-gray-500 mt-2">⭐ *Alat Peraga: Disclosing Tablet, Cermin*</p>
+                    </div>
+
+                    <!-- C. Teknik Sikat Gigi (Fones/Roll) -->
+                    <div class="mb-6 border-b pb-4">
+                        <h3 class="text-xl font-semibold text-emerald-600 mb-2">2. Jurus Sikat Gigi 2 Menit!</h3>
+                        <ul class="list-disc list-inside text-gray-700 space-y-2 ml-4">
+                            <li>**Waktu Terbaik:** Pagi setelah sarapan dan Malam sebelum tidur (2x Sehari!).</li>
+                            <li>**Durasi:** Sikat minimal **2 Menit** (Gunakan musik atau jam pasir!).</li>
+                            <li>**Teknik:**
+                                <ul class="list-circle list-inside ml-4">
+                                    <li>**Gigi Depan:** Gerakan memutar kecil (Fones) atau atas-bawah (Roll).</li>
+                                    <li>**Gigi Belakang:** Gerakan maju-mundur di permukaan kunyah.</li>
+                                    <li>**Bagian Dalam:** Gerakan mencungkil atau menyapu keluar.</li>
+                                </ul>
+                            </li>
+                        </ul>
+                        <p class="text-sm text-gray-500 mt-2">⭐ *Aktivitas: Sikat Gigi Massal (Mass Toothbrushing) di tempat!*</p>
+                    </div>
+
+                    <!-- D. Penanaman Kebiasaan -->
+                    <div class="mb-6">
+                        <h3 class="text-xl font-semibold text-emerald-600 mb-2">3. Kontrak Senyum Sehat</h3>
+                        <p class="text-gray-700">Tandatangani janji! Kita akan berjanji pada diri sendiri untuk selalu menyikat gigi 2x sehari. Pahlawan gigi itu konsisten!</p>
+                    </div>
+
+                    <div class="flex justify-between mt-6">
+                        <button onclick="changePage('sesi1')" class="btn-secondary">
+                            <span class="text-xl mr-1">⬅️</span> Kembali ke Sesi 1
+                        </button>
+                        <button onclick="changePage('quiz_intro'); quizAttempts = 1;" class="btn-primary">
+                            Lanjut ke Post-Test <span class="text-xl ml-1">📝</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // --- QUIZ FUNCTIONS ---
+
+        function renderQuizIntro(container) {
+            const title = quizAttempts === 0 ? "Pra-Test (Awal)" : "Post-Test (Akhir)";
+            const description = quizAttempts === 0 
+                ? "Mari ukur seberapa banyak yang kamu ketahui tentang gigi. Jawab sesuai pengetahuanmu sekarang!"
+                : "Hebat! Setelah belajar, sekarang waktunya Post-Test untuk melihat seberapa banyak yang sudah kamu ingat. Semangat!";
+
+            container.innerHTML = `
+                <div class="info-card text-center">
+                    <h2 class="text-3xl font-bold text-yellow-600 mb-4">${title}</h2>
+                    <p class="text-gray-600 mb-6">${description}</p>
+                    <button onclick="startQuiz()" class="btn-primary">
+                        Mulai Test!
+                    </button>
+                    <button onclick="changePage('home')" class="btn-secondary mt-4 block mx-auto">
+                        Kembali
+                    </button>
+                </div>
+            `;
+        }
+
+        function startQuiz() {
+            currentQuizIndex = 0;
+            score = 0;
+            changePage('quiz');
+        }
+
+        function renderQuiz(container) {
+            if (currentQuizIndex >= quizData.length) {
+                changePage('quiz_result');
+                return;
+            }
+
+            const current = quizData[currentQuizIndex];
+            const testType = quizAttempts === 0 ? "Pra-Test" : "Post-Test";
+
+            const optionsHtml = current.options.map((option, index) => `
+                <button 
+                    class="w-full text-left p-4 mb-3 bg-indigo-100 text-indigo-800 rounded-lg shadow-md hover:bg-indigo-200 transition duration-150"
+                    onclick="checkAnswer('${option}')">
+                    ${String.fromCharCode(65 + index)}. ${option}
+                </button>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="info-card">
+                    <div class="text-center mb-6">
+                        <span class="text-lg font-semibold bg-indigo-500 text-white px-4 py-1 rounded-full shadow-md">${testType}</span>
+                    </div>
+                    
+                    <h3 class="text-xl md:text-2xl font-extrabold text-gray-800 mb-4">Soal ${currentQuizIndex + 1} dari ${quizData.length}</h3>
+                    <p class="text-lg mb-6 p-4 bg-gray-50 rounded-lg border-l-4 border-indigo-500">${current.question}</p>
+                    
+                    <div id="options-container" class="space-y-3">
+                        ${optionsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkAnswer(selectedOption) {
+            const current = quizData[currentQuizIndex];
+            if (selectedOption === current.answer) {
+                score++;
+                showMessage(`🎉 Hebat! Jawabanmu Benar! Skor: ${score}`);
+            } else {
+                showMessage(`❌ Sayang sekali. Jawaban Benar adalah: ${current.answer}. Penjelasan: ${current.explanation}`);
+            }
+
+            // Lanjut ke soal berikutnya setelah jeda singkat
+            setTimeout(() => {
+                currentQuizIndex++;
+                render();
+            }, 1000); // Memberi waktu 1 detik untuk melihat pesan
+        }
+
+        function renderQuizResult(container) {
+            const totalQuestions = quizData.length;
+            const percentage = (score / totalQuestions) * 100;
+            const testType = quizAttempts === 0 ? "Pra-Test" : "Post-Test";
+            let message = "";
+            let emoji = "";
+
+            if (percentage >= 80) {
+                message = "Selamat! Pengetahuanmu tentang gigi sangat baik. Kamu adalah Pahlawan Gigi Sejati!";
+                emoji = "🏆";
+            } else if (percentage >= 50) {
+                message = "Bagus! Kamu sudah tahu banyak hal penting. Terus belajar di modul Sesi 1 dan Sesi 2 ya!";
+                emoji = "👍";
+            } else {
+                message = "Jangan berkecil hati! Masih banyak yang bisa kamu pelajari. Ayo ulangi Sesi 1 dan Sesi 2 lagi.";
+                emoji = "💡";
+            }
+
+            // Tampilkan Tindak Lanjut Klinis jika ini Post-Test (Sesi 4)
+            const clinicalFollowUp = quizAttempts === 1 ? `
+                <div class="mt-6 p-4 bg-red-100 border-l-4 border-red-500 rounded-lg">
+                    <h4 class="font-bold text-red-700">Tindak Lanjut Klinis (Sesi 4):</h4>
+                    <p class="text-red-600 text-sm">Hasil Post-Test dan OHI-S akan dilaporkan. Siswa yang membutuhkan penambalan atau Fissure Sealant akan dihubungi untuk jadwal tindak lanjut di Puskesmas.</p>
+                    <p class="text-red-600 text-xs mt-1">⭐ *Aktivitas: Berikan Piagam "Duta Gigi Sehat"*</p>
+                </div>
+            ` : '';
+
+
+            container.innerHTML = `
+                <div class="info-card text-center">
+                    <h2 class="text-3xl font-bold text-emerald-700 mb-4">${testType} Selesai! ${emoji}</h2>
+                    <div class="p-6 bg-emerald-100 rounded-xl mb-6">
+                        <p class="text-4xl font-extrabold text-emerald-600">${score} / ${totalQuestions}</p>
+                        <p class="text-lg text-emerald-700 mt-2">Skor Kamu</p>
+                    </div>
+                    
+                    <p class="text-xl font-semibold text-gray-800 mb-6">${message}</p>
+                    
+                    ${clinicalFollowUp}
+
+                    <button onclick="changePage('home')" class="btn-primary mt-6">
+                        Selesai dan Kembali ke Menu
+                    </button>
+                </div>
+            `;
+        }
+
+        // Mulai aplikasi
+        document.addEventListener('DOMContentLoaded', () => {
+            render();
+        });
+
+    </script>
+</body>
+</html>
